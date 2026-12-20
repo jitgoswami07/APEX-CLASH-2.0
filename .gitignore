@@ -1,0 +1,11 @@
+# Local Windows helper scripts (hardcoded to D:\tools)
+START_APEX_CLASH.bat
+START_PUBLIC_LINK.bat
+
+# OS / editor / runtime junk
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.env

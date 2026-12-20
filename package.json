@@ -1,0 +1,12 @@
+{
+  "name": "apex-clash",
+  "version": "1.0.0",
+  "description": "APEX CLASH — 60-Second Chaos Engine | Zero-Database 1v1 Arcade Fighter (Team Kuchu Puchu)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

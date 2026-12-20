@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#08030a" />
+  <title>APEX CLASH</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Background Live Canvas Stage -->
+    <canvas id="gameCanvas" aria-label="Apex Clash fighting arena"></canvas>
+
+    <!-- Ambient vignette & overdrive pulse overlay -->
+    <div id="overdriveVignette" class="overdrive-vignette" aria-hidden="true"></div>
+
+    <!-- Top Global Bar -->
+    <header class="top-bar" id="topBar">
+      <div class="brand-chip">
+        <span class="brand-dot"></span>
+        <span>APEX CLASH</span>
+      </div>
+      <div class="top-actions">
+        <button id="ramBadgeBtn" class="pill-btn ram-pill hidden" type="button" title="Inspect lightweight transient memory">
+          <span class="pulse-dot"></span>
+          <span id="ramBadgeText">RAM: 0 B • SESSION DB</span>
+        </button>
+        <button id="controlsBtn" class="pill-btn icon-pill hidden" type="button" title="Open game settings, controls &amp; audio">
+          <span class="btn-label">SETTINGS</span>
+        </button>
+        <button id="voiceBtn" class="pill-btn icon-pill hidden" type="button" title="Toggle Desi voice announcer">
+          <span id="voiceLabel">VOICE OFF</span>
+        </button>
+        <button id="touchToggleBtn" class="pill-btn icon-pill hidden" type="button" title="Toggle on-screen touch controls">
+          <span class="btn-label">TOUCH</span>
+        </button>
+        <button id="muteBtn" class="pill-btn icon-pill hidden" type="button" title="Toggle sound">
+          <span id="muteLabel">SFX ON</span>
+        </button>
+        <button id="androidRotateBtn" class="pill-btn icon-pill android-rotate-pill hidden" type="button" title="Toggle Android gyro auto-rotate">
+          <span id="androidRotateLabel">AUTO-ROTATE</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Android-Only Big One-Tap Auto-Rotate Popup (Shown only on Android in portrait) -->
+    <aside id="androidRotatePopup" class="android-rotate-popup hidden" role="dialog" aria-modal="true" aria-labelledby="androidRotateTitle">
+      <div class="android-rotate-card">
+        <span class="rotate-badge">ANDROID • LANDSCAPE MODE</span>
+        <div class="rotate-phone-stage" aria-hidden="true">
+          <span class="rotate-ring"></span>
+          <span class="rotate-phone-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="7" y="2" width="10" height="20" rx="2" ry="2"/>
+              <line x1="12" y1="18" x2="12.01" y2="18"/>
+            </svg>
+          </span>
+        </div>
+        <h2 id="androidRotateTitle" class="android-rotate-title">ROTATE <span>TO PLAY</span></h2>
+        <p id="androidRotateStatus" class="android-rotate-desc">Tap below to auto-rotate into landscape, or tilt your phone sideways — gyro auto-rotates automatically.</p>
+        <button id="androidRotateEnableBtn" class="android-rotate-cta" type="button">↻ AUTO-ROTATE &amp; PLAY</button>
+        <button id="androidRotateDismissBtn" class="android-rotate-secondary" type="button">PLAY IN PORTRAIT</button>
+      </div>
+    </aside>
+
+    <!-- Transient RAM Inspector Popover (For Hackathon Judges) -->
+    <aside id="ramInspector" class="ram-inspector hidden" aria-label="Transient Room Memory Inspector">
+      <div class="inspector-head">
+        <strong>TRANSIENT MEMORY ENGINE</strong>
+        <button id="closeInspectorBtn" class="mini-close" type="button">✕</button>
+      </div>
+      <div class="inspector-grid">
+        <div><span>Database</span><strong class="ok">LIGHTWEIGHT (NO HEAVY DB)</strong></div>
+        <div><span>Storage</span><strong id="insStorage">VOLATILE RAM</strong></div>
+        <div><span>Room Code</span><strong id="insRoom">—</strong></div>
+        <div><span>State Size</span><strong id="insBytes">0 B</strong></div>
+        <div><span>TTL Self-Destruct</span><strong id="insTtl">60s</strong></div>
+        <div><span>Active Mode</span><strong id="insMode">IDLE</strong></div>
+      </div>
+      <p class="inspector-note">
+        Every match lives purely in ephemeral memory with a strict TTL timer. When the winner is crowned, all room state wipes completely—no login, no logs, no trace left behind.
+      </p>
+      <button id="manualWipeBtn" class="danger-outline-btn" type="button">FORCE MEMORY WIPE</button>
+    </aside>
+
+    <!-- ================= SCREEN 1: TITLE / MODE SELECT ================= -->
+    <section id="titleScreen" class="screen title-screen">
+      <!-- Crisp animated sky backdrop & drifting sakura/ember particles -->
+      <div class="title-bg" aria-hidden="true"></div>
+      <div class="title-vignette" aria-hidden="true"></div>
+      <div class="title-scanlines" aria-hidden="true"></div>
+      <div class="title-particles" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span>
+      </div>
+
+      <div class="title-stage">
+        <!-- Left Gaming Menu Column -->
+        <div class="hero-content title-menu-col">
+          <div class="title-eyebrow">
+            <span class="eyebrow-dot"></span>
+            <span>60-SEC ARCADE FIGHTER</span>
+            <span class="eyebrow-sep">•</span>
+            <span>1V1</span>
+          </div>
+
+          <h1 class="apex-logo">
+            <span class="logo-apex">APEX</span>
+            <span class="logo-clash">CLASH</span>
+          </h1>
+
+          <div class="tagline-row">
+            <span class="tagline-bar"></span>
+            <p class="tagline">CLICK. CLASH. VANISH.</p>
+            <span class="tagline-bar tail"></span>
+          </div>
+
+          <nav class="mode-grid" aria-label="Game Modes">
+            <button class="mode-card primary" data-mode="ai" type="button">
+              <span class="mode-accent-rail" aria-hidden="true"></span>
+              <span class="mode-icon-box" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14.5 17.5 3 6V3h3l11.5 11.5"/>
+                  <path d="m13 19 6-6"/>
+                  <path d="m16 16 4 4"/>
+                  <path d="m19 21 2-2"/>
+                  <path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/>
+                  <path d="m5 14 4 4"/>
+                  <path d="m7 17-3 3"/>
+                  <path d="m3 19 2 2"/>
+                </svg>
+              </span>
+              <span class="mode-copy">
+                <span class="mode-meta">
+                  <span class="mode-num">01</span>
+                  <span class="mode-badge">SOLO DUEL</span>
+                </span>
+                <strong>VS AI</strong>
+                <small>Battle the AI • Easy / Normal / Brutal</small>
+              </span>
+              <span class="mode-chevron" aria-hidden="true">▶</span>
+            </button>
+
+            <button class="mode-card random" data-mode="random" type="button">
+              <span class="mode-accent-rail" aria-hidden="true"></span>
+              <span class="mode-icon-box" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                </svg>
+              </span>
+              <span class="mode-copy">
+                <span class="mode-meta">
+                  <span class="mode-num">02</span>
+                  <span class="mode-badge">ONLINE 1V1</span>
+                </span>
+                <strong>RANDOM MATCH</strong>
+                <small>Auto-match instantly with an online rival</small>
+              </span>
+              <span class="mode-chevron" aria-hidden="true">▶</span>
+            </button>
+
+            <button class="mode-card accent" data-mode="invite" type="button">
+              <span class="mode-accent-rail" aria-hidden="true"></span>
+              <span class="mode-icon-box" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                  <circle cx="9" cy="7" r="4"/>
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+              </span>
+              <span class="mode-copy">
+                <span class="mode-meta">
+                  <span class="mode-num">03</span>
+                  <span class="mode-badge">PRIVATE 1V1</span>
+                </span>
+                <strong>VS FRIEND</strong>
+                <small>Create or join with a room code &amp; link</small>
+              </span>
+              <span class="mode-chevron" aria-hidden="true">▶</span>
+            </button>
+          </nav>
+
+          <div class="home-actions">
+            <button id="homeSettingsBtn" class="home-settings-btn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+              </svg>
+              <span>SETTINGS</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SCREEN 2: CHARACTER SELECT & LOBBY ================= -->
+    <section id="selectScreen" class="screen screen-overlay hidden">
+      <div class="select-shell">
+        <div class="select-header">
+          <button id="backToTitleBtn" class="ghost-btn" type="button">← BACK</button>
+          <div class="select-title-wrap">
+            <span id="lobbyModeTag" class="mini-tag">VS AI DUEL</span>
+            <h2>CHOOSE YOUR FIGHTER</h2>
+          </div>
+          <div id="difficultyWrap" class="difficulty-wrap">
+            <button class="diff-btn" data-diff="sparring" type="button">EASY</button>
+            <button class="diff-btn active" data-diff="assassin" type="button">NORMAL</button>
+            <button class="diff-btn" data-diff="overdrive" type="button">BRUTAL</button>
+          </div>
+        </div>
+
+        <!-- Invite Link & Room Code Panel (Visible only in Invite 1v1 mode) -->
+        <div id="invitePanel" class="invite-panel hidden">
+          <div class="invite-left" id="inviteShareControls">
+            <div class="invite-code-bar">
+              <div class="code-display-box">
+                <span class="invite-label">ROOM CODE</span>
+                <div class="code-value-row">
+                  <strong id="roomCodeBadge" class="room-code-badge">------</strong>
+                  <button id="copyCodeBtn" class="copy-btn" type="button">COPY CODE</button>
+                </div>
+              </div>
+            </div>
+            <span class="invite-label">OR SHARE INVITE LINK</span>
+            <div class="invite-url-row">
+              <input id="inviteUrlInput" type="text" readonly value="" />
+              <button id="copyInviteBtn" class="copy-btn" type="button">COPY LINK</button>
+            </div>
+          </div>
+          <div class="invite-status">
+            <span id="peerStatusDot" class="status-dot waiting"></span>
+            <div>
+              <strong id="peerStatusTitle">WAITING FOR RIVAL…</strong>
+              <small id="transportModeNote">Room code: <b id="roomCodeText">—</b> • Ephemeral RAM</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Random Matchmaking Panel (Visible only in Random Match mode) -->
+        <div id="randomPanel" class="invite-panel random-panel hidden">
+          <div class="invite-status">
+            <span id="randomStatusDot" class="status-dot waiting"></span>
+            <div>
+              <strong id="randomStatusTitle">SEARCHING FOR RANDOM RIVAL…</strong>
+              <small id="randomStatusSub">Waiting in ephemeral matchmaking queue (session DB)</small>
+            </div>
+          </div>
+          <div class="random-actions">
+            <button id="requeueBtn" class="copy-btn alt" type="button">FIND NEW RIVAL</button>
+          </div>
+        </div>
+
+        <!-- 4 Original Fighters Grid -->
+        <div class="roster-grid" id="rosterGrid"></div>
+
+        <!-- Selected Fighters Preview Bar -->
+        <div class="matchup-bar">
+          <div class="fighter-summary p1" id="p1Summary">
+            <img id="p1PreviewImg" src="assets/kaze.jpg" alt="Player 1 fighter" />
+            <div>
+              <span class="slot-label" id="p1SlotLabel">PLAYER 1</span>
+              <strong id="p1PreviewName">KAIZEN</strong>
+              <small id="p1PreviewSpec">SHADOW STEP — Blink behind rival</small>
+            </div>
+          </div>
+
+          <div class="vs-center">
+            <div class="vs-emblem">VS</div>
+            <button id="fightBtn" class="fight-cta" type="button">ENTER ARENA</button>
+            <button id="cancelMatchmakingBtn" class="cancel-match-btn hidden" type="button">CANCEL</button>
+            <small id="selectHint" class="select-hint">Pick P1 fighter to battle</small>
+          </div>
+
+          <div class="fighter-summary p2" id="p2Summary">
+            <div>
+              <span class="slot-label" id="p2SlotLabel">AI RIVAL</span>
+              <strong id="p2PreviewName">BLAZE</strong>
+              <small id="p2PreviewSpec">SOLAR FANG — Blazing meteor punch</small>
+            </div>
+            <img id="p2PreviewImg" src="assets/ignis.jpg" alt="Player 2 fighter" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= IN-GAME HUD ================= -->
+    <div id="hudLayer" class="hud-layer hidden">
+      <div class="hud-top">
+        <!-- P1 Health & Energy -->
+        <div class="fighter-hud left">
+          <div class="hud-portrait-wrap p1">
+            <img id="hudP1Img" src="assets/kaze.jpg" alt="P1" />
+          </div>
+          <div class="hud-bars">
+            <div class="hud-name-row">
+              <strong id="hudP1Name">KAIZEN</strong>
+              <span class="hud-role" id="hudP1Role">P1</span>
+            </div>
+            <div class="hp-track">
+              <div id="hudP1HpGhost" class="hp-ghost"></div>
+              <div id="hudP1Hp" class="hp-fill p1"></div>
+              <span id="hudP1HpNum" class="hp-num">200</span>
+            </div>
+            <div class="energy-track">
+              <div id="hudP1Energy" class="energy-fill p1"></div>
+              <span id="hudP1SpecLabel" class="spec-label">SHADOW STEP</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Center 60-Second Chaos Clock -->
+        <div class="hud-clock-wrap" id="hudClockWrap">
+          <div class="clock-phase" id="clockPhase">60S MUQABLA</div>
+          <div class="clock-digits" id="clockDigits">60</div>
+          <div class="clock-sub" id="clockSub">OVERDRIVE AT 15s</div>
+        </div>
+
+        <!-- P2 Health & Energy -->
+        <div class="fighter-hud right">
+          <div class="hud-bars">
+            <div class="hud-name-row">
+              <span class="hud-role" id="hudP2Role">AI</span>
+              <strong id="hudP2Name">BLAZE</strong>
+            </div>
+            <div class="hp-track">
+              <div id="hudP2HpGhost" class="hp-ghost"></div>
+              <div id="hudP2Hp" class="hp-fill p2"></div>
+              <span id="hudP2HpNum" class="hp-num">200</span>
+            </div>
+            <div class="energy-track">
+              <div id="hudP2Energy" class="energy-fill p2"></div>
+              <span id="hudP2SpecLabel" class="spec-label">SOLAR FANG</span>
+            </div>
+          </div>
+          <div class="hud-portrait-wrap p2">
+            <img id="hudP2Img" src="assets/ignis.jpg" alt="P2" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Dynamic Center Announcement Banner -->
+      <div id="centerBanner" class="center-banner hidden">
+        <strong id="bannerTitle">READY</strong>
+        <span id="bannerSub">60-SECOND CHAOS ENGINE</span>
+      </div>
+
+      <!-- Combo Badges -->
+      <div id="p1ComboBadge" class="combo-badge left hidden"><strong>0</strong><span>HIT</span></div>
+      <div id="p2ComboBadge" class="combo-badge right hidden"><strong>0</strong><span>HIT</span></div>
+
+      <!-- Quick Exit Match Button -->
+      <button id="quitMatchBtn" class="quit-match-btn" type="button" title="Exit to fighter select">ESC • EXIT</button>
+    </div>
+
+    <!-- ================= SHADOW FIGHT STYLE TOUCH CONTROLS (JOYSTICK + MARTIAL ARC) ================= -->
+    <div id="touchControls" class="touch-controls size-md hidden" aria-label="Android on-screen touch controls">
+      <div class="joystick-zone" id="joystickZone">
+        <div class="joystick-base sf-compass" id="joystickBase">
+          <span class="sf-compass-ring" aria-hidden="true"></span>
+          <span class="sf-compass-cross" aria-hidden="true"></span>
+          <span class="joy-arrow up">▲</span>
+          <span class="joy-arrow left">◀</span>
+          <span class="joy-arrow right">▶</span>
+          <span class="joy-arrow down">▼</span>
+          <div class="joystick-knob sf-puck" id="joystickKnob">
+            <span class="sf-puck-core"></span>
+          </div>
+        </div>
+      </div>
+      <div class="touch-arc sf-arc">
+        <button class="t-btn t-util arc-blk" data-ctrl="block" type="button" aria-label="Block / Parry">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          <span>PARRY</span>
+        </button>
+        <button class="t-btn t-util arc-dsh" data-ctrl="dash" type="button" aria-label="Dash">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14"/><path d="m13 5 7 7-7 7"/><path d="M2 8h5"/><path d="M2 16h5"/>
+          </svg>
+          <span>DASH</span>
+        </button>
+        <button class="t-btn t-atk arc-atk" data-ctrl="light" type="button" aria-label="Light Strike">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/>
+          </svg>
+          <span>STRIKE</span>
+        </button>
+        <button class="t-btn t-hvy arc-hvy" data-ctrl="heavy" type="button" aria-label="Heavy Cleave">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="m5 14 4 4"/><path d="m7 17-3 3"/>
+          </svg>
+          <span>HEAVY</span>
+        </button>
+        <button class="t-btn t-spc arc-spc" data-ctrl="special" type="button" aria-label="Special Shadow Art">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+          <span>SHADOW</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ================= SETTINGS MODAL (GENERAL / CONTROLS / ABOUT) ================= -->
+    <div id="controlsModal" class="controls-modal-backdrop hidden" role="dialog" aria-label="Game Settings">
+      <div class="controls-modal settings-shell">
+        <div class="settings-top">
+          <div class="settings-head">
+            <h3 class="settings-title">SETTINGS</h3>
+            <button id="closeControlsBtn" class="settings-close" type="button" aria-label="Close settings">✕</button>
+          </div>
+          <div class="settings-tabs" role="tablist">
+            <button class="settings-tab active" data-settings-tab="general" type="button" role="tab">GENERAL</button>
+            <button class="settings-tab" data-settings-tab="controls" type="button" role="tab">CONTROLS</button>
+            <button class="settings-tab" data-settings-tab="about" type="button" role="tab">ABOUT</button>
+          </div>
+        </div>
+
+        <!-- TAB 1: GENERAL -->
+        <div class="settings-pane" id="settingsPaneGeneral">
+          <div class="setting-row">
+            <div class="setting-info">
+              <strong>Sound</strong>
+              <small>Every sound effect and music</small>
+            </div>
+            <button id="setSoundBtn" class="setting-pill on" type="button">ON</button>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <strong>Corner RAM Badge</strong>
+              <small>Turn ON or OFF the live RAM pill in the top-right corner</small>
+            </div>
+            <button id="setRamPaneBtn" class="setting-pill off" type="button">OFF</button>
+          </div>
+          <div class="inspector-grid" style="margin: 12px 0;">
+            <div><span>Database</span><strong class="ok">LIGHTWEIGHT (NO HEAVY DB)</strong></div>
+            <div><span>Storage</span><strong id="setInsStorage">VOLATILE RAM</strong></div>
+            <div><span>Room Code</span><strong id="setInsRoom">—</strong></div>
+            <div><span>State Size</span><strong id="setInsBytes">0 B</strong></div>
+            <div><span>TTL Self-Destruct</span><strong id="setInsTtl">60s</strong></div>
+            <div><span>Active Mode</span><strong id="setInsMode">IDLE</strong></div>
+          </div>
+          <button id="setManualWipeBtn" class="danger-outline-btn" type="button">FORCE MEMORY WIPE</button>
+        </div>
+
+        <!-- TAB 2: CONTROLS -->
+        <div class="settings-pane hidden" id="settingsPaneControls">
+          <div class="controls-ref-group">
+            <span class="controls-subhead">Keyboard</span>
+            <div class="controls-ref-row"><span>Move · Jump · Block</span><strong id="refMoveKeys">W A S D or Arrow keys</strong></div>
+            <div class="controls-ref-row"><span>Light Attack</span><strong id="refLightKeys">F or J or Z</strong></div>
+            <div class="controls-ref-row"><span>Heavy Attack</span><strong id="refHeavyKeys">G or K or X</strong></div>
+            <div class="controls-ref-row"><span>Special Technique</span><strong id="refSpecialKeys">H or L or C</strong></div>
+            <div class="controls-ref-row"><span>Dash / Dodge</span><strong id="refDashKeys">Shift or E or V</strong></div>
+            <div class="controls-ref-row"><span>Pause / Exit Match</span><strong>Esc</strong></div>
+          </div>
+
+          <div class="cm-section">
+            <span class="cm-label">PC KEYBOARD PRESET (CLICK ANY KEY BELOW TO REBIND)</span>
+            <div class="cm-row" id="presetBtnRow">
+              <button class="cm-chip active" data-preset="classic" type="button">WASD + F/G/H</button>
+              <button class="cm-chip" data-preset="arrows" type="button">ARROWS + Z/X/C</button>
+              <button class="cm-chip" data-preset="arcade" type="button">WASD + J/K/L</button>
+            </div>
+          </div>
+
+          <div class="cm-section">
+            <div class="cm-tab-row">
+              <button class="cm-tab active" data-bind-slot="p1" type="button">PLAYER 1 KEYS</button>
+              <span class="cm-live-key" id="liveKeyBadge">PRESS ANY KEY TO TEST</span>
+            </div>
+            <div class="bind-grid" id="bindGrid"></div>
+          </div>
+
+          <div class="cm-section cm-android-row">
+            <div>
+              <span class="cm-label">ANDROID / TOUCH CONTROLS</span>
+              <div class="cm-row" id="touchModeRow">
+                <button class="cm-chip" data-tmode="auto" type="button">AUTO</button>
+                <button class="cm-chip" data-tmode="on" type="button">ALWAYS ON</button>
+                <button class="cm-chip" data-tmode="off" type="button">OFF</button>
+              </div>
+            </div>
+            <div>
+              <span class="cm-label">BUTTON SIZE</span>
+              <div class="cm-row" id="touchScaleRow">
+                <button class="cm-chip" data-tscale="sm" type="button">SM</button>
+                <button class="cm-chip active" data-tscale="md" type="button">MD</button>
+                <button class="cm-chip" data-tscale="lg" type="button">LG</button>
+              </div>
+            </div>
+            <div>
+              <span class="cm-label">HAPTICS</span>
+              <button id="hapticsToggleBtn" class="cm-chip active" type="button">VIBRATE ON</button>
+            </div>
+          </div>
+
+          <p class="controls-mobile-note">Playing on a phone or tablet? Use Touch Mode &amp; Button Size above to customize the on-screen joystick and buttons.</p>
+
+          <div class="cm-foot">
+            <button id="resetControlsBtn" class="ghost-btn" type="button">RESET DEFAULTS</button>
+            <button id="doneControlsBtn" class="fight-cta" type="button">DONE — CHALO!</button>
+          </div>
+        </div>
+
+        <!-- TAB 3: ABOUT -->
+        <div class="settings-pane hidden" id="settingsPaneAbout">
+          <div class="setting-row">
+            <div class="setting-info">
+              <strong>APEX CLASH — The 60-Second Chaos Engine</strong>
+              <small>Zero-login, zero-database 1v1 martial arts arcade fighter</small>
+            </div>
+            <span class="about-badge">KERNEL 1.0</span>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <strong>Ninja Overdrive &amp; Perfect Parry</strong>
+              <small>At 15s left: 2× speed, 2× damage &amp; shrinking laser walls. Tap Block (&lt; 160ms) to Parry.</small>
+            </div>
+            <span class="about-badge">60S CAP</span>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <strong>Transient RAM Architecture</strong>
+              <small>Rooms live in volatile memory only and auto-wipe after match completion.</small>
+            </div>
+            <span class="about-badge">ZERO DB</span>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <strong>Team Kuchu Puchu</strong>
+              <small>Jit Goswami • Nilay Dutta • Hrishika Dolui • Raj Barman</small>
+            </div>
+            <span class="about-badge">2026</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= MULTIPLAYER NAME PROMPT MODAL ================= -->
+    <div id="nameModal" class="controls-modal-backdrop hidden" role="dialog" aria-label="Enter Player Name">
+      <div class="name-modal">
+        <div class="settings-head">
+          <h3 class="settings-title">PLAYER NAME</h3>
+          <button id="cancelNameBtn" class="settings-close" type="button" aria-label="Cancel">✕</button>
+        </div>
+        <p class="name-modal-sub">Enter your fighter name for Multiplayer (max 16 characters).</p>
+        <div class="name-input-wrap">
+          <input id="playerNameInput" type="text" maxlength="16" placeholder="YOUR NAME (MAX 16)" autocomplete="off" spellcheck="false" />
+          <span id="nameCharCount" class="name-char-count">0 / 16</span>
+        </div>
+        <div class="name-modal-actions">
+          <button id="confirmNameBtn" class="fight-cta" type="button">OK</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= 1V1 ROOM CHOICE MODAL (CREATE ROOM / CODE LOGIN) ================= -->
+    <div id="roomChoiceModal" class="controls-modal-backdrop hidden" role="dialog" aria-label="1v1 Room Options">
+      <div class="name-modal room-choice-modal">
+        <div class="settings-head">
+          <h3 class="settings-title">1V1 LINK / CODE</h3>
+          <button id="closeRoomChoiceBtn" class="settings-close" type="button" aria-label="Close">✕</button>
+        </div>
+        <p class="name-modal-sub">Create a new ephemeral room or enter a friend's room code to join.</p>
+        <div class="room-choice-grid">
+          <button id="createRoomChoiceBtn" class="mode-card primary" type="button">
+            <span class="mode-badge">HOST (P1)</span>
+            <strong>CREATE A ROOM</strong>
+            <small>Generate a room code &amp; link and pick P1 fighter</small>
+          </button>
+          <button id="codeLoginChoiceBtn" class="mode-card accent" type="button">
+            <span class="mode-badge">GUEST (P2)</span>
+            <strong>CODE LOGIN</strong>
+            <small>Enter your friend's room code to join &amp; pick your fighter</small>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= CODE LOGIN PAGE MODAL ================= -->
+    <div id="codeLoginModal" class="controls-modal-backdrop hidden" role="dialog" aria-label="Code Login">
+      <div class="name-modal">
+        <div class="settings-head">
+          <h3 class="settings-title">CODE LOGIN</h3>
+          <button id="codeLoginCloseBtn" class="settings-close" type="button" aria-label="Close">✕</button>
+        </div>
+        <p class="name-modal-sub">Enter the room code shared by your friend to join their room.</p>
+        <div class="name-input-wrap">
+          <input id="codeLoginInput" type="text" maxlength="12" placeholder="ENTER ROOM CODE" autocomplete="off" spellcheck="false" />
+        </div>
+        <p id="codeLoginError" class="code-login-error hidden"></p>
+        <div class="name-modal-actions" style="justify-content: space-between;">
+          <button id="codeLoginBackBtn" class="ghost-btn" type="button">← BACK</button>
+          <button id="codeLoginSubmitBtn" class="fight-cta" type="button">JOIN ROOM</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= MATCH FOUND / CONNECTING LOADING SCREEN ================= -->
+    <section id="matchLoadScreen" class="screen screen-overlay hidden" aria-label="Connecting to rival">
+      <div class="match-load-card">
+        <div class="load-eyebrow">MATCH FOUND • REAL OPPONENT CONNECTED</div>
+        <div class="load-fighters-row">
+          <div class="load-fighter-box p1">
+            <img id="loadP1Img" src="assets/kaze.jpg" alt="Player 1" />
+            <span id="loadP1Player" class="load-player-tag">PLAYER 1</span>
+            <strong id="loadP1Fighter">KAIZEN</strong>
+            <small id="loadP1Spec">SHADOW STEP</small>
+          </div>
+
+          <div class="load-vs-col">
+            <div class="vs-emblem">VS</div>
+            <span id="loadStatusText" class="load-status-text">CONNECTING…</span>
+            <div class="load-bar-track">
+              <div id="loadProgressFill" class="load-bar-fill"></div>
+            </div>
+          </div>
+
+          <div class="load-fighter-box p2">
+            <img id="loadP2Img" src="assets/ignis.jpg" alt="Player 2" />
+            <span id="loadP2Player" class="load-player-tag">PLAYER 2</span>
+            <strong id="loadP2Fighter">BLAZE</strong>
+            <small id="loadP2Spec">SOLAR FANG</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SCREEN 3: RESULT & MEMORY WIPE ================= -->
+    <section id="resultScreen" class="screen screen-overlay hidden">
+      <div class="result-card">
+        <div id="resultReason" class="result-reason">K.O. FINISH</div>
+        <div class="winner-showcase">
+          <img id="winnerImg" src="assets/kaze.jpg" alt="Winner" />
+          <div>
+            <span class="winner-crown">CHAMPION</span>
+            <h2 id="winnerName">KAIZEN</h2>
+            <p id="winnerQuote">"Blink once. You are already cut."</p>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span>MATCH TIME</span>
+            <strong id="statTime">0.0s</strong>
+          </div>
+          <div class="stat-box">
+            <span>OVERDRIVE</span>
+            <strong id="statOverdrive">NO</strong>
+          </div>
+          <div class="stat-box">
+            <span>P1 DMG / COMBO</span>
+            <strong id="statP1">0 / 0×</strong>
+          </div>
+          <div class="stat-box">
+            <span>P2 DMG / COMBO</span>
+            <strong id="statP2">0 / 0×</strong>
+          </div>
+        </div>
+
+        <div class="ttl-wipe-box" id="ttlWipeBox">
+          <div class="wipe-head">
+            <span class="wipe-dot"></span>
+            <strong id="wipeStatusText">VOLATILE ROOM SELF-DESTRUCTING IN 12s…</strong>
+          </div>
+          <div class="wipe-bar-track">
+            <div id="wipeBarFill" class="wipe-bar-fill"></div>
+          </div>
+          <small id="wipeSubText">Zero database • No cookies • Room bytes purge to 0 B automatically.</small>
+        </div>
+
+        <div class="result-actions">
+          <button id="rematchBtn" class="fight-cta" type="button">REMATCH</button>
+          <button id="changeFighterBtn" class="ghost-btn solid" type="button">CHANGE FIGHTERS</button>
+          <button id="exitHomeBtn" class="ghost-btn" type="button">HOME</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="js/roster.js"></script>
+  <script src="js/controls.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/net.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/android-rotate.js"></script>
+</body>
+</html>
